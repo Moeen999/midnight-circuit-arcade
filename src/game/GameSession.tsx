@@ -132,7 +132,6 @@ export function GameSession({ config, paused, highScore, soundOn, onPause, onTog
   useAnimatedReaction(
     () => ballCount.value,
     (n) => runOnJS(setBalls)(n),
-    [],
   );
 
   // The playfield is sized from layout, then the real round state is swapped in.

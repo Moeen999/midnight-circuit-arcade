@@ -98,6 +98,39 @@ export function computeLayout(width: number, height: number): Layout {
   return { wall, cols, brickW, brickH, gap, top, left: wall, paddleW, paddleH, paddleY, ballR };
 }
 
+
+export function aliveBalls(s: GameState): number {
+  'worklet';
+  let n = 0;
+  for (const b of s.balls) if (b.alive) n++;
+  return n;
+}
+
+function setVel(b: Ball, angle: number, speed: number): void {
+  'worklet';
+  b.vx = Math.cos(angle) * speed;
+  b.vy = Math.sin(angle) * speed;
+}
+
+export function setPaddleX(s: GameState, x: number): void {
+  'worklet';
+  const p = s.paddle;
+  const half = p.w / 2;
+  p.x = clamp(x, s.layout.wall + half, s.width - s.layout.wall - half);
+}
+
+/** Keeps the stuck ball on the paddle and points the aim guide from paddle position. */
+export function stickBall(s: GameState): void {
+  'worklet';
+  const p = s.paddle;
+  const b = s.balls[0];
+  b.x = p.x;
+  b.y = p.y - b.r - 1;
+  const reach = s.width / 2 - s.layout.wall - p.w / 2;
+  const t = reach > 0 ? clamp((p.x - s.width / 2) / reach, -1, 1) : 0;
+  s.aimAngle = -Math.PI / 2 + t * 0.62;
+}
+
 export function createGame(cfg: GameConfig): GameState {
   const layout = computeLayout(cfg.width ?? 1, cfg.height ?? 1);
   const width = cfg.width ?? 1;
@@ -125,7 +158,7 @@ export function createGame(cfg: GameConfig): GameState {
   });
   const th = starThresholds(cells);
   const speedMul = endless ? 1 + Math.min(0.3, (stage - 1) * 0.02) : LEVELS[Math.min(LEVELS.length - 1, stage - 1)].speed;
-  const baseSpeed = clamp(height * 0.92, 520, 780) * speedMul;
+  const baseSpeed = clamp(height * 0.62, 340, 520) * speedMul;
 
   const balls: Ball[] = [];
   for (let i = 0; i < MAX_BALLS; i++) {
@@ -175,7 +208,7 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0,
     speed: baseSpeed,
     baseSpeed,
-    maxSpeed: baseSpeed * 1.3,
+    maxSpeed: baseSpeed * 1.2,
     boosts: { wide: 0, power: 0, mult: 0 },
     star2: th.star2,
     star3: th.star3,
@@ -197,40 +230,6 @@ export function createGame(cfg: GameConfig): GameState {
   };
   stickBall(state);
   return state;
-}
-
-/* ------------------------------------------------------------------ */
-
-export function aliveBalls(s: GameState): number {
-  'worklet';
-  let n = 0;
-  for (const b of s.balls) if (b.alive) n++;
-  return n;
-}
-
-function setVel(b: Ball, angle: number, speed: number): void {
-  'worklet';
-  b.vx = Math.cos(angle) * speed;
-  b.vy = Math.sin(angle) * speed;
-}
-
-export function setPaddleX(s: GameState, x: number): void {
-  'worklet';
-  const p = s.paddle;
-  const half = p.w / 2;
-  p.x = clamp(x, s.layout.wall + half, s.width - s.layout.wall - half);
-}
-
-/** Keeps the stuck ball on the paddle and points the aim guide from paddle position. */
-export function stickBall(s: GameState): void {
-  'worklet';
-  const p = s.paddle;
-  const b = s.balls[0];
-  b.x = p.x;
-  b.y = p.y - b.r - 1;
-  const reach = s.width / 2 - s.layout.wall - p.w / 2;
-  const t = reach > 0 ? clamp((p.x - s.width / 2) / reach, -1, 1) : 0;
-  s.aimAngle = -Math.PI / 2 + t * 0.62;
 }
 
 export function launch(s: GameState): void {
@@ -295,37 +294,6 @@ function scoreMult(s: GameState): number {
   return comboMult(s) * (s.boosts.mult > 0 ? 2 : 1);
 }
 
-function hitBrick(s: GameState, k: Brick, x: number, y: number): void {
-  'worklet';
-  k.hp -= s.boosts.power > 0 ? 2 : 1;
-  k.flash = 1;
-  s.combo++;
-  if (s.combo > s.stats.maxCombo) s.stats.maxCombo = s.combo;
-  const mult = scoreMult(s);
-  s.score += Math.round(10 * mult);
-  const cx = k.x + k.w / 2;
-  const cy = k.y + k.h / 2;
-  if (k.hp <= 0) {
-    k.alive = false;
-    s.bricksLeft--;
-    s.stats.bricks++;
-    const pts = Math.round(brickValue(k.maxHp) * mult);
-    s.score += pts;
-    spawn(s, cx, cy, hpColor(k.maxHp), 12, 300, false);
-    spawn(s, cx, cy, rgba.white, 4, 220, false);
-    s.shake = Math.max(s.shake, s.boosts.power > 0 ? 5 : 3);
-    s.hitStop = Math.max(s.hitStop, s.boosts.power > 0 ? 0.035 : 0.016);
-    addFloat(s, `+${pts}`, cx, k.y, rgba.text, 13);
-    s.events.push(EVT.brickBreak);
-    maybeDrop(s, cx, cy);
-    if (s.bricksLeft <= 0) onCleared(s);
-  } else {
-    spawn(s, x, y, hpColor(k.hp), 5, 180, false);
-    s.shake = Math.max(s.shake, 1.4);
-    s.events.push(EVT.brickHit);
-  }
-}
-
 function hpColor(hp: number): number {
   'worklet';
   return hp >= 4 ? rgba.hp4 : hp === 3 ? rgba.hp3 : hp === 2 ? rgba.hp2 : rgba.hp1;
@@ -381,6 +349,22 @@ function activateMulti(s: GameState): void {
   s.events.push(EVT.multi);
 }
 
+export function dropColor(type: DropType): number {
+  'worklet';
+  switch (type) {
+    case 'multi':
+      return rgba.amber;
+    case 'wide':
+      return rgba.accent;
+    case 'power':
+      return rgba.hp3;
+    case 'life':
+      return rgba.success;
+    default:
+      return rgba.hp2;
+  }
+}
+
 function collect(s: GameState, d: Drop): void {
   'worklet';
   s.stats.powerups++;
@@ -420,22 +404,6 @@ function collect(s: GameState, d: Drop): void {
   spawn(s, d.x, d.y, dropColor(d.type), 18, 260, true);
 }
 
-export function dropColor(type: DropType): number {
-  'worklet';
-  switch (type) {
-    case 'multi':
-      return rgba.amber;
-    case 'wide':
-      return rgba.accent;
-    case 'power':
-      return rgba.hp3;
-    case 'life':
-      return rgba.success;
-    default:
-      return rgba.hp2;
-  }
-}
-
 function onCleared(s: GameState): void {
   'worklet';
   s.phase = 'won';
@@ -448,6 +416,37 @@ function onCleared(s: GameState): void {
   s.combo = 0;
   for (let i = 0; i < 3; i++) {
     spawn(s, s.width * (0.25 + 0.25 * i), s.height * (0.3 + 0.1 * i), [rgba.amber, rgba.accent, rgba.hp2][i], 22, 340, true);
+  }
+}
+
+function hitBrick(s: GameState, k: Brick, x: number, y: number): void {
+  'worklet';
+  k.hp -= s.boosts.power > 0 ? 2 : 1;
+  k.flash = 1;
+  s.combo++;
+  if (s.combo > s.stats.maxCombo) s.stats.maxCombo = s.combo;
+  const mult = scoreMult(s);
+  s.score += Math.round(10 * mult);
+  const cx = k.x + k.w / 2;
+  const cy = k.y + k.h / 2;
+  if (k.hp <= 0) {
+    k.alive = false;
+    s.bricksLeft--;
+    s.stats.bricks++;
+    const pts = Math.round(brickValue(k.maxHp) * mult);
+    s.score += pts;
+    spawn(s, cx, cy, hpColor(k.maxHp), 12, 300, false);
+    spawn(s, cx, cy, rgba.white, 4, 220, false);
+    s.shake = Math.max(s.shake, s.boosts.power > 0 ? 5 : 3);
+    s.hitStop = Math.max(s.hitStop, s.boosts.power > 0 ? 0.035 : 0.016);
+    addFloat(s, `+${pts}`, cx, k.y, rgba.text, 13);
+    s.events.push(EVT.brickBreak);
+    maybeDrop(s, cx, cy);
+    if (s.bricksLeft <= 0) onCleared(s);
+  } else {
+    spawn(s, x, y, hpColor(k.hp), 5, 180, false);
+    s.shake = Math.max(s.shake, 1.4);
+    s.events.push(EVT.brickHit);
   }
 }
 
@@ -510,6 +509,28 @@ function enforceMinVertical(s: GameState, b: Ball): void {
   b.vx = vx;
 }
 
+function collideBricks(s: GameState, b: Ball): void {
+  'worklet';
+  for (const k of s.bricks) {
+    if (!k.alive) continue;
+    const dx = b.x - (k.x + k.w / 2);
+    const dy = b.y - (k.y + k.h / 2);
+    const ox = k.w / 2 + b.r - Math.abs(dx);
+    if (ox <= 0) continue;
+    const oy = k.h / 2 + b.r - Math.abs(dy);
+    if (oy <= 0) continue;
+    if (ox < oy) {
+      b.x += dx > 0 ? ox : -ox;
+      if (dx > 0 !== b.vx > 0) b.vx = -b.vx;
+    } else {
+      b.y += dy > 0 ? oy : -oy;
+      if (dy > 0 !== b.vy > 0) b.vy = -b.vy;
+    }
+    hitBrick(s, k, b.x, b.y);
+    break;
+  }
+}
+
 function stepBall(s: GameState, b: Ball, dt: number): void {
   'worklet';
   const L = s.layout;
@@ -544,7 +565,7 @@ function stepBall(s: GameState, b: Ball, dt: number): void {
   ) {
     const t = clamp((b.x - p.x) / (p.w / 2), -1, 1);
     const angle = -Math.PI / 2 + t * 0.96;
-    s.speed = Math.min(s.maxSpeed, s.speed + s.baseSpeed * 0.012);
+    s.speed = Math.min(s.maxSpeed, s.speed + s.baseSpeed * 0.008);
     setVel(b, angle, s.speed);
     b.y = p.y - r - 0.5;
     s.combo = 0;
@@ -560,28 +581,6 @@ function stepBall(s: GameState, b: Ball, dt: number): void {
     return;
   }
   enforceMinVertical(s, b);
-}
-
-function collideBricks(s: GameState, b: Ball): void {
-  'worklet';
-  for (const k of s.bricks) {
-    if (!k.alive) continue;
-    const dx = b.x - (k.x + k.w / 2);
-    const dy = b.y - (k.y + k.h / 2);
-    const ox = k.w / 2 + b.r - Math.abs(dx);
-    if (ox <= 0) continue;
-    const oy = k.h / 2 + b.r - Math.abs(dy);
-    if (oy <= 0) continue;
-    if (ox < oy) {
-      b.x += dx > 0 ? ox : -ox;
-      if (dx > 0 !== b.vx > 0) b.vx = -b.vx;
-    } else {
-      b.y += dy > 0 ? oy : -oy;
-      if (dy > 0 !== b.vy > 0) b.vy = -b.vy;
-    }
-    hitBrick(s, k, b.x, b.y);
-    break;
-  }
 }
 
 function updateFx(s: GameState, dt: number): void {
@@ -681,7 +680,6 @@ export function step(s: GameState, dt: number): void {
   }
 }
 
-/* ----------------------------- test helpers ----------------------------- */
 /** Place the primary ball with an explicit velocity and mark the round as playing. */
 export function forceBall(s: GameState, x: number, y: number, angle: number, speed: number): void {
   'worklet';

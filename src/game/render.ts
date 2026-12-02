@@ -105,7 +105,6 @@ function dottedRing(c: SkCanvas, x: number, y: number, r: number, color: number,
   }
 }
 
-/* ------------------------------- sprites ------------------------------- */
 
 export function drawBrick(c: SkCanvas, k: Brick): void {
   'worklet';
@@ -407,7 +406,6 @@ export function buildScene(s: GameState): SkPicture {
   return rec.finishRecordingAsPicture();
 }
 
-/* ------------------------------ decorations ----------------------------- */
 
 export function buildBackdrop(w: number, h: number): SkPicture {
   'worklet';
