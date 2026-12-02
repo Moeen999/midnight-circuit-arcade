@@ -98,7 +98,6 @@ function dottedRing(c, x, y, r, color, dots, phase, size = 1.6) {
         c.drawCircle(x + Math.cos(a) * r, y + Math.sin(a) * r, size, p);
     }
 }
-/* ------------------------------- sprites ------------------------------- */
 function drawBrick(c, k) {
     'worklet';
     // Armored bricks stay amber while alive; others shift color as they lose HP.
@@ -368,7 +367,6 @@ function buildScene(s) {
     }
     return rec.finishRecordingAsPicture();
 }
-/* ------------------------------ decorations ----------------------------- */
 function buildBackdrop(w, h) {
     'worklet';
     const rec = react_native_skia_1.Skia.PictureRecorder();

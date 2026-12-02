@@ -1,13 +1,8 @@
-/**
- * Metro/Babel configuration for Expo SDK 58.
- * babel-preset-expo only auto-includes the worklets plugin when a standalone
- * react-native-worklets package is present; the reanimated wrapper is explicit
- * here so 'worklet' directives are always transformed.
- */
+// babel-preset-expo adds the Worklets Babel plugin automatically when
+// react-native-worklets is installed (it is, as a peer of Reanimated 4).
+// Do NOT also list react-native-reanimated/plugin here: applying it twice
+// corrupts worklet closures.
 module.exports = function (api) {
   api.cache(true);
-  return {
-    presets: ['babel-preset-expo'],
-    plugins: ['react-native-reanimated/plugin'],
-  };
+  return { presets: ['babel-preset-expo'] };
 };
