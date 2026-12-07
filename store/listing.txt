@@ -1,0 +1,39 @@
+MIDNIGHT CIRCUIT ARCADE — Google Play listing copy
+==================================================
+
+App name (30 chars max):
+Midnight Circuit Arcade
+
+Short description (80 chars max):
+Neon brick-breaker with 25 rounds, endless waves, boosts, and unlockable skins.
+
+Full description:
+Break the circuit. Midnight Circuit Arcade is a fast, original brick-breaker built for portrait play.
+
+• 25 handcrafted rounds with 1–3 star challenges
+• Endless mode with escalating waves and carry-over score
+• Boosts: multi-ball, wide paddle, power strike, ×2 score, extra life
+• Combo scoring, particles, and crisp arcade feel
+• Unlock ball and paddle skins with Circuit Points
+• 100% local: no account, no ads, works offline
+
+Drag to aim and move the paddle. Release to launch. Clear every brick, chase high scores, and climb the endless ladder.
+
+Category: Game → Arcade
+Content rating: Everyone (no violence, no user chat, no ads)
+Privacy policy URL (after GitHub Pages is on):
+https://Moeen999.github.io/midnight-circuit-arcade/privacy.html
+
+Contact / support:
+https://github.com/Moeen999/midnight-circuit-arcade/issues
+
+Screenshot tips (phone):
+1) Home screen with hero preview
+2) Mid-round gameplay (bricks + paddle)
+3) Power-up / multi-ball moment
+4) Round clear with stars
+5) Skins shop
+6) Endless wave clear / high score
+
+Feature graphic: 1024 × 500
+Icon: use assets/icon.png (512×512 source already in project)

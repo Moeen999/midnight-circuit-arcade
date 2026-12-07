@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CircuitBackdrop, StagePreview } from '../components/CircuitBackdrop';
@@ -8,6 +8,7 @@ import { Button, Card, Eyebrow, IconButton, Pill } from '../components/ui';
 import { LEVELS } from '../game/levels';
 import { colors, formatScore, pad2, tabular } from '../game/theme';
 import { useProgress } from '../hooks/useProgress';
+import { playSfx } from '../lib/audio';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -79,6 +80,17 @@ export default function HomeScreen() {
           </View>
 
           <Text style={styles.footer}>Local save · No account · Works offline</Text>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Privacy policy"
+            onPress={() => {
+              playSfx('click');
+              router.push('/privacy');
+            }}
+            style={({ pressed }) => [styles.privacyLink, { opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Text style={styles.privacyText}>Privacy policy</Text>
+          </Pressable>
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -114,4 +126,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   grow: { flex: 1 },
   footer: { color: colors.textDim, fontSize: 12, textAlign: 'center', marginTop: 22, letterSpacing: 0.5 },
+  privacyLink: { alignSelf: 'center', marginTop: 10, paddingVertical: 6, paddingHorizontal: 10 },
+  privacyText: { color: colors.accent, fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
 });

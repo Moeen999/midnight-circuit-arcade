@@ -28,7 +28,15 @@ eas login
 eas build:configure          # eas.json is already provided
 eas build -p android --profile preview     # standalone APK
 eas build -p android --profile production  # AAB for Play Store
+eas submit -p android --profile production # draft upload to Play (internal track)
 ```
+
+## Play Store extras
+
+- Listing copy: `store/listing.txt`
+- Privacy policy (host with GitHub Pages from `/docs`):  
+  `https://Moeen999.github.io/midnight-circuit-arcade/privacy.html`
+- In-app policy screen: Home → Privacy policy
 
 ## Gameplay
 

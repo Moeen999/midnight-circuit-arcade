@@ -21,6 +21,7 @@ interface ClearData {
   stars: number;
   showStars: boolean;
   newHigh: boolean;
+  newBestWave?: boolean;
   pointsEarned: number;
   stats: RunStats;
   nextLabel: string;
@@ -62,10 +63,15 @@ export default function GameScreen() {
 
   const hudRef = useRef<HudSnapshot>(emptyHud());
   const highRef = useRef(api.progress.highScore);
+  /** Endless carry applied only when advancing to the next wave (avoids mid-modal session reset). */
+  const pendingCarryRef = useRef<Carry | null>(null);
   const [roundSeed, setRoundSeed] = useState(() => (Date.now() % 0x7fffffff) + 1);
 
   const blocked = showPause || result !== null;
-  const lastLevel = mode === 'level' && stage >= LEVELS.length;
+
+  useEffect(() => {
+    setSoundOn(api.progress.sound);
+  }, [api.progress.sound]);
 
   const onHud = useCallback((h: HudSnapshot) => {
     hudRef.current = h;
@@ -116,8 +122,8 @@ export default function GameScreen() {
           playSfx('levelClear');
           notify('success');
           if (mode === 'endless') {
-            const newBest = apiRef.current.recordWaveClear(h.wave);
-            setCarry({ score: h.score, lives: h.lives, stats: h.stats });
+            const newBestWave = apiRef.current.recordWaveClear(h.wave);
+            pendingCarryRef.current = { score: h.score, lives: h.lives, stats: h.stats };
             setResult({
               kind: 'clear',
               eyebrow: `Wave ${h.wave} cleared`,
@@ -126,13 +132,14 @@ export default function GameScreen() {
               stars: 0,
               showStars: false,
               newHigh: h.score > highRef.current,
+              newBestWave,
               pointsEarned: 120,
               stats: h.stats,
               nextLabel: 'Next wave',
             });
-            void newBest;
           } else {
             const res = apiRef.current.recordLevelClear(stage, h.stars, h.score);
+            pendingCarryRef.current = null;
             setResult({
               kind: 'clear',
               eyebrow: `Round ${stage} complete`,
@@ -152,6 +159,7 @@ export default function GameScreen() {
           const h = hudRef.current;
           playSfx('gameOver');
           notify('error');
+          pendingCarryRef.current = null;
           const clearedWaves = mode === 'endless' ? Math.max(0, h.wave - 1) : 0;
           const res = apiRef.current.recordGameOver(h.score, clearedWaves, mode === 'endless');
           setResult({
@@ -208,6 +216,7 @@ export default function GameScreen() {
     setShowPause(false);
     setResult(null);
     hudRef.current = emptyHud();
+    pendingCarryRef.current = null;
     if (resetStage) {
       setStage(mode === 'endless' ? 1 : startLevel);
     }
@@ -220,11 +229,14 @@ export default function GameScreen() {
     setResult(null);
     hudRef.current = emptyHud();
     if (mode === 'endless') {
+      setCarry(pendingCarryRef.current);
+      pendingCarryRef.current = null;
       setStage((s) => s + 1);
       setRoundKey((k) => k + 1);
     } else if (stage < LEVELS.length) {
-      setStage(stage + 1);
       setCarry(null);
+      pendingCarryRef.current = null;
+      setStage(stage + 1);
       setRoundKey((k) => k + 1);
     } else {
       router.replace('/');
@@ -275,6 +287,7 @@ export default function GameScreen() {
           stars={result.stars}
           showStars={result.showStars}
           newHigh={result.newHigh}
+          newBestWave={result.newBestWave}
           pointsEarned={result.pointsEarned}
           stats={{ bricks: result.stats.bricks, powerups: result.stats.powerups, maxCombo: result.stats.maxCombo }}
           nextLabel={result.nextLabel}

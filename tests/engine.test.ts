@@ -11,7 +11,7 @@ import {
   setPaddleX,
   step,
 } from '../src/game/engine';
-import { LEVELS, brickValue, levelCells, starThresholds, waveCells } from '../src/game/levels';
+import { COLS, LEVELS, brickValue, levelCells, starThresholds, validateLevels, waveCells } from '../src/game/levels';
 import type { GameState } from '../src/game/types';
 
 const W = 400;
@@ -49,6 +49,25 @@ test('level 1 builds the right brick count and stars exist', () => {
   assert.equal(s.bricksLeft, expect);
   assert.ok(s.star2 < s.star3);
   assert.ok(LEVELS.length >= 25);
+});
+
+test('every handcrafted level row is exactly COLS wide', () => {
+  const errors = validateLevels();
+  assert.deepEqual(errors, []);
+  for (let i = 0; i < LEVELS.length; i++) {
+    const cells = levelCells(i);
+    for (const row of cells) assert.equal(row.length, COLS);
+  }
+});
+
+test('level bricks never extend past the right wall', () => {
+  for (let i = 0; i < LEVELS.length; i++) {
+    const s = makeGame({ level: i + 1 });
+    const right = W - s.layout.wall;
+    for (const k of s.bricks) {
+      assert.ok(k.x + k.w <= right + 0.01, `level ${i + 1} brick past wall at x=${k.x}`);
+    }
+  }
 });
 
 test('launch transitions aim -> play and pushes a launch event', () => {

@@ -78,6 +78,7 @@ interface CompleteProps {
   stars: number;
   showStars: boolean;
   newHigh: boolean;
+  newBestWave?: boolean;
   pointsEarned: number;
   stats: { bricks: number; powerups: number; maxCombo: number };
   nextLabel: string;
@@ -97,6 +98,12 @@ export function RoundCompleteModal(p: CompleteProps) {
           <View style={styles.badge}>
             <Icon name="trophy" size={14} color="#070B14" />
             <Text style={styles.badgeText}>New high score</Text>
+          </View>
+        ) : null}
+        {p.newBestWave ? (
+          <View style={[styles.badge, { backgroundColor: '#38BDF8', marginTop: 8 }]}>
+            <Icon name="waves" size={14} color="#070B14" />
+            <Text style={styles.badgeText}>Best wave</Text>
           </View>
         ) : null}
         <Text style={[styles.bigScore, tabular]}>{formatScore(p.score)}</Text>

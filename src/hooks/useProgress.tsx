@@ -104,12 +104,25 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<Progress>(DEFAULTS);
   const [ready, setReady] = useState(false);
   const ref = useRef<Progress>(DEFAULTS);
+  /** True once AsyncStorage hydration finished (success or failure). */
+  const hydratedRef = useRef(false);
+  /** True if the player mutated progress before hydration completed. */
+  const dirtyRef = useRef(false);
 
-  const commit = useCallback((next: Progress) => {
-    ref.current = next;
-    setProgress(next);
+  const persist = useCallback((next: Progress) => {
     void AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => undefined);
   }, []);
+
+  const commit = useCallback(
+    (next: Progress) => {
+      ref.current = next;
+      dirtyRef.current = true;
+      setProgress(next);
+      // Only write to disk after the initial load so we never race a stale getItem.
+      if (hydratedRef.current) persist(next);
+    },
+    [persist],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -117,23 +130,30 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (!alive) return;
-        if (raw) {
+        if (dirtyRef.current) {
+          // Player already progressed in-memory — keep that and flush it.
+          persist(ref.current);
+        } else if (raw) {
           try {
             ref.current = sanitize(JSON.parse(raw));
           } catch {
             ref.current = { ...DEFAULTS, unlocked: [...DEFAULTS.unlocked] };
           }
+          setProgress(ref.current);
         }
-        setProgress(ref.current);
+        hydratedRef.current = true;
         setReady(true);
       })
       .catch(() => {
-        if (alive) setReady(true);
+        if (!alive) return;
+        if (dirtyRef.current) persist(ref.current);
+        hydratedRef.current = true;
+        setReady(true);
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [persist]);
 
   useEffect(() => {
     setAudioMuted(!progress.sound);
@@ -146,7 +166,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   );
 
   const api = useMemo<ProgressApi>(() => {
-    const p = ref.current;
     const ballSkin = getSkin('ball', progress.equippedBall);
     const paddleSkin = getSkin('paddle', progress.equippedPaddle);
     return {
@@ -212,7 +231,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         commit(kind === 'ball' ? { ...cur, equippedBall: id } : { ...cur, equippedPaddle: id });
       },
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress, ready, totalStars, commit]);
 
   return <ProgressContext.Provider value={api}>{children}</ProgressContext.Provider>;

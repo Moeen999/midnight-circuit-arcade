@@ -8,7 +8,7 @@ import type {
   Brick,
   Drop,
   DropType,
-  FloatText,
+  FloatKind,
   GameConfig,
   GameState,
   Layout,
@@ -177,7 +177,16 @@ export function createGame(cfg: GameConfig): GameState {
     x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, size: 1, color: 0, alive: false,
   }));
   const floats = Array.from({ length: FLOAT_POOL }, () => ({
-    x: 0, y: 0, vy: 0, life: 0, maxLife: 1, text: '', color: 0, size: 14, alive: false,
+    x: 0,
+    y: 0,
+    vy: 0,
+    life: 0,
+    maxLife: 1,
+    kind: 'score' as FloatKind,
+    value: 0,
+    color: 0,
+    size: 14,
+    alive: false,
   }));
   const drops = Array.from({ length: DROP_POOL }, (): Drop => ({
     x: 0, y: 0, vy: 0, type: 'multi', alive: false, t: 0,
@@ -252,11 +261,20 @@ function pushTrail(b: Ball): void {
   b.trail[1] = b.y;
 }
 
-function addFloat(s: GameState, text: string, x: number, y: number, color: number, size: number): void {
+function addFloat(
+  s: GameState,
+  kind: FloatKind,
+  x: number,
+  y: number,
+  color: number,
+  size: number,
+  value = 0,
+): void {
   'worklet';
   const f = s.floats.find((q) => !q.alive);
   if (!f) return;
-  f.text = text;
+  f.kind = kind;
+  f.value = value;
   f.x = x;
   f.y = y;
   f.vy = -46;
@@ -321,15 +339,16 @@ function maybeDrop(s: GameState, x: number, y: number): void {
   s.dropCooldown = DROP_COOLDOWN;
 }
 
-function activateMulti(s: GameState): void {
+/** Returns true when new balls spawned; false when converted to score at the ball cap. */
+function activateMulti(s: GameState): boolean {
   'worklet';
   const src = s.balls.find((b) => b.alive);
-  if (!src) return;
+  if (!src) return false;
   const room = MAX_BALLS - aliveBalls(s);
   if (room <= 0) {
     s.score += 250;
-    addFloat(s, '+250 MAX', s.paddle.x, s.paddle.y - 34, rgba.amber, 15);
-    return;
+    addFloat(s, 'maxBalls', s.paddle.x, s.paddle.y - 34, rgba.amber, 15, 250);
+    return false;
   }
   const base = Math.atan2(src.vy, src.vx);
   const n = Math.min(2, room);
@@ -347,6 +366,7 @@ function activateMulti(s: GameState): void {
     }
   }
   s.events.push(EVT.multi);
+  return true;
 }
 
 export function dropColor(type: DropType): number {
@@ -372,32 +392,31 @@ function collect(s: GameState, d: Drop): void {
   const py = s.paddle.y - 34;
   switch (d.type) {
     case 'multi':
-      activateMulti(s);
-      addFloat(s, 'MULTI-BALL', px, py, rgba.amber, 16);
+      if (activateMulti(s)) addFloat(s, 'multi', px, py, rgba.amber, 16);
       break;
     case 'wide':
       s.boosts.wide = WIDE_DURATION;
-      addFloat(s, 'WIDE PADDLE', px, py, rgba.accent, 16);
+      addFloat(s, 'wide', px, py, rgba.accent, 16);
       s.events.push(EVT.wide);
       break;
     case 'power':
       s.boosts.power = POWER_DURATION;
-      addFloat(s, 'POWER STRIKE', px, py, rgba.hp3, 16);
+      addFloat(s, 'power', px, py, rgba.hp3, 16);
       s.events.push(EVT.power);
       break;
     case 'life':
       if (s.lives < MAX_LIVES) {
         s.lives++;
-        addFloat(s, '+1 LIFE', px, py, rgba.success, 16);
+        addFloat(s, 'life', px, py, rgba.success, 16, 1);
       } else {
         s.score += 300;
-        addFloat(s, '+300 MAX LIFE', px, py, rgba.success, 16);
+        addFloat(s, 'maxLife', px, py, rgba.success, 16, 300);
       }
       s.events.push(EVT.life);
       break;
     default:
       s.boosts.mult = MULT_DURATION;
-      addFloat(s, '×2 SCORE', px, py, rgba.hp2, 16);
+      addFloat(s, 'mult', px, py, rgba.hp2, 16);
       s.events.push(EVT.mult);
       break;
   }
@@ -439,7 +458,7 @@ function hitBrick(s: GameState, k: Brick, x: number, y: number): void {
     spawn(s, cx, cy, rgba.white, 4, 220, false);
     s.shake = Math.max(s.shake, s.boosts.power > 0 ? 5 : 3);
     s.hitStop = Math.max(s.hitStop, s.boosts.power > 0 ? 0.035 : 0.016);
-    addFloat(s, `+${pts}`, cx, k.y, rgba.text, 13);
+    addFloat(s, 'score', cx, k.y, rgba.text, 13, pts);
     s.events.push(EVT.brickBreak);
     maybeDrop(s, cx, cy);
     if (s.bricksLeft <= 0) onCleared(s);

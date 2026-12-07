@@ -154,7 +154,16 @@ function createGame(cfg) {
         x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, size: 1, color: 0, alive: false,
     }));
     const floats = Array.from({ length: exports.FLOAT_POOL }, () => ({
-        x: 0, y: 0, vy: 0, life: 0, maxLife: 1, text: '', color: 0, size: 14, alive: false,
+        x: 0,
+        y: 0,
+        vy: 0,
+        life: 0,
+        maxLife: 1,
+        kind: 'score',
+        value: 0,
+        color: 0,
+        size: 14,
+        alive: false,
     }));
     const drops = Array.from({ length: exports.DROP_POOL }, () => ({
         x: 0, y: 0, vy: 0, type: 'multi', alive: false, t: 0,
@@ -226,12 +235,13 @@ function pushTrail(b) {
     b.trail[0] = b.x;
     b.trail[1] = b.y;
 }
-function addFloat(s, text, x, y, color, size) {
+function addFloat(s, kind, x, y, color, size, value = 0) {
     'worklet';
     const f = s.floats.find((q) => !q.alive);
     if (!f)
         return;
-    f.text = text;
+    f.kind = kind;
+    f.value = value;
     f.x = x;
     f.y = y;
     f.vy = -46;
@@ -299,16 +309,17 @@ function maybeDrop(s, x, y) {
     slot.t = rand(s) * 6;
     s.dropCooldown = exports.DROP_COOLDOWN;
 }
+/** Returns true when new balls spawned; false when converted to score at the ball cap. */
 function activateMulti(s) {
     'worklet';
     const src = s.balls.find((b) => b.alive);
     if (!src)
-        return;
+        return false;
     const room = exports.MAX_BALLS - aliveBalls(s);
     if (room <= 0) {
         s.score += 250;
-        addFloat(s, '+250 MAX', s.paddle.x, s.paddle.y - 34, theme_1.rgba.amber, 15);
-        return;
+        addFloat(s, 'maxBalls', s.paddle.x, s.paddle.y - 34, theme_1.rgba.amber, 15, 250);
+        return false;
     }
     const base = Math.atan2(src.vy, src.vx);
     const n = Math.min(2, room);
@@ -327,6 +338,7 @@ function activateMulti(s) {
         }
     }
     s.events.push(exports.EVT.multi);
+    return true;
 }
 function dropColor(type) {
     'worklet';
@@ -350,33 +362,33 @@ function collect(s, d) {
     const py = s.paddle.y - 34;
     switch (d.type) {
         case 'multi':
-            activateMulti(s);
-            addFloat(s, 'MULTI-BALL', px, py, theme_1.rgba.amber, 16);
+            if (activateMulti(s))
+                addFloat(s, 'multi', px, py, theme_1.rgba.amber, 16);
             break;
         case 'wide':
             s.boosts.wide = exports.WIDE_DURATION;
-            addFloat(s, 'WIDE PADDLE', px, py, theme_1.rgba.accent, 16);
+            addFloat(s, 'wide', px, py, theme_1.rgba.accent, 16);
             s.events.push(exports.EVT.wide);
             break;
         case 'power':
             s.boosts.power = exports.POWER_DURATION;
-            addFloat(s, 'POWER STRIKE', px, py, theme_1.rgba.hp3, 16);
+            addFloat(s, 'power', px, py, theme_1.rgba.hp3, 16);
             s.events.push(exports.EVT.power);
             break;
         case 'life':
             if (s.lives < exports.MAX_LIVES) {
                 s.lives++;
-                addFloat(s, '+1 LIFE', px, py, theme_1.rgba.success, 16);
+                addFloat(s, 'life', px, py, theme_1.rgba.success, 16, 1);
             }
             else {
                 s.score += 300;
-                addFloat(s, '+300 MAX LIFE', px, py, theme_1.rgba.success, 16);
+                addFloat(s, 'maxLife', px, py, theme_1.rgba.success, 16, 300);
             }
             s.events.push(exports.EVT.life);
             break;
         default:
             s.boosts.mult = exports.MULT_DURATION;
-            addFloat(s, '×2 SCORE', px, py, theme_1.rgba.hp2, 16);
+            addFloat(s, 'mult', px, py, theme_1.rgba.hp2, 16);
             s.events.push(exports.EVT.mult);
             break;
     }
@@ -417,7 +429,7 @@ function hitBrick(s, k, x, y) {
         spawn(s, cx, cy, theme_1.rgba.white, 4, 220, false);
         s.shake = Math.max(s.shake, s.boosts.power > 0 ? 5 : 3);
         s.hitStop = Math.max(s.hitStop, s.boosts.power > 0 ? 0.035 : 0.016);
-        addFloat(s, `+${pts}`, cx, k.y, theme_1.rgba.text, 13);
+        addFloat(s, 'score', cx, k.y, theme_1.rgba.text, 13, pts);
         s.events.push(exports.EVT.brickBreak);
         maybeDrop(s, cx, cy);
         if (s.bricksLeft <= 0)

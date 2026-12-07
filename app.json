@@ -7,9 +7,13 @@
     "icon": "./assets/icon.png",
     "scheme": "midnightcircuit",
     "userInterfaceStyle": "dark",
+    "primaryColor": "#070B14",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.midnightcircuit.arcade"
+      "bundleIdentifier": "com.midnightcircuit.arcade",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.midnightcircuit.arcade",
@@ -18,7 +22,11 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundColor": "#070B14",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "edgeToEdgeEnabled": true,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",

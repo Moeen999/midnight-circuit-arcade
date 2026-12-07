@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.LEVELS = exports.COLS = void 0;
 exports.brickValue = brickValue;
 exports.levelCells = levelCells;
+exports.validateLevels = validateLevels;
 exports.starThresholds = starThresholds;
 exports.waveCells = waveCells;
 /**
@@ -33,7 +34,7 @@ exports.LEVELS = [
     { name: 'Cascade', speed: 1.15, rows: ['1234..4321', '.123..321.', '..12..21..', '...1..1...'] },
     { name: 'Prism Tower', speed: 1.16, rows: ['....44....', '...4334...', '...4334...', '..432234..', '..432234..', '.43211234.', '.43211234.', '4321111234'] },
     { name: 'Redoubt', speed: 1.17, rows: ['4.3.4.3.4.', '.3.3.3.3.3', '4.3.4.3.4.', '.3.3.3.3.3', '4.3.4.3.4.'] },
-    { name: 'Ion Storm', speed: 1.17, rows: ['2.31.1.32.', '.13.222.31', '3.1.4.4.1.3', '.2.31.13.2', '1.2.3.2.1.'] },
+    { name: 'Ion Storm', speed: 1.17, rows: ['2.31.1.32.', '.13.222.31', '3.1.44.1.3', '.2.31.13.2', '1.2.3.2.1.'] },
     { name: 'Citadel', speed: 1.18, rows: ['.4......4.', '4333333334', '4.322223.4', '4.3.11.3.4', '4.322223.4', '4333333334', '.4......4.'] },
     { name: 'Gravity Well', speed: 1.19, rows: ['44.3333.44', '4.3.33.3.4', '..233332..', '.1.3113.1.', '..233332..', '4.3.33.3.4', '44.3333.44'] },
     { name: 'Final Circuit', speed: 1.2, rows: ['44.3333.44', '4.3.44.3.4', '4.3.33.3.4', '44.3333.44', '44.3333.44', '4.3.33.3.4', '4.3.44.3.4', '44.3333.44'] },
@@ -45,10 +46,29 @@ function brickValue(hp) {
     const idx = Math.min(DESTROY_VALUE.length - 1, Math.max(0, Math.floor(hp)));
     return hp * 10 + DESTROY_VALUE[idx];
 }
-/** Parse a round's rows into an HP grid (0 = empty). */
+/** Parse a round's rows into an HP grid (0 = empty). Always exactly COLS wide. */
 function levelCells(index) {
     const def = exports.LEVELS[Math.max(0, Math.min(exports.LEVELS.length - 1, index))];
-    return def.rows.map((row) => Array.from(row, (ch) => (ch === '.' ? 0 : Number(ch) || 0)));
+    return def.rows.map((row) => {
+        const cells = [];
+        for (let i = 0; i < exports.COLS; i++) {
+            const ch = row[i] ?? '.';
+            cells.push(ch === '.' ? 0 : Number(ch) || 0);
+        }
+        return cells;
+    });
+}
+/** QA helper: every handcrafted row must be exactly COLS characters. */
+function validateLevels() {
+    const errors = [];
+    exports.LEVELS.forEach((level, li) => {
+        level.rows.forEach((row, ri) => {
+            if (row.length !== exports.COLS) {
+                errors.push(`Level ${li + 1} "${level.name}" row ${ri} length ${row.length} (expected ${exports.COLS})`);
+            }
+        });
+    });
+    return errors;
 }
 /**
  * 1–3 star thresholds. 1 star is awarded for clearing; 2 and 3 stars are

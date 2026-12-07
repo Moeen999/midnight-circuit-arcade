@@ -13,7 +13,7 @@
  */
 import { PaintStyle, Skia, StrokeCap, StrokeJoin, TileMode } from '@shopify/react-native-skia';
 import type { SkCanvas, SkColor, SkPaint, SkPicture } from '@shopify/react-native-skia';
-import type { Brick, Drop, GameState, SkinSpec } from './types';
+import type { Brick, Drop, FloatText, GameState, SkinSpec } from './types';
 import { TRAIL_POINTS, dropColor } from './engine';
 import { rgba } from './theme';
 
@@ -383,6 +383,118 @@ function drawParticles(c: SkCanvas, s: GameState): void {
   }
 }
 
+/** 7-segment digit — worklet-safe substitute for canvas text. */
+function drawDigit(c: SkCanvas, digit: number, x: number, y: number, w: number, h: number, color: number, a: number): void {
+  'worklet';
+  const t = Math.max(1.2, w * 0.18);
+  const on = (mask: number) => (digit >= 0 && digit <= 9 ? (([0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f][digit] & mask) !== 0) : false);
+  const horiz = (yy: number) => c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x + t * 0.35, yy, w - t * 0.7, t), t / 2, t / 2), fill(color, a));
+  const vert = (xx: number, yy: number) => c.drawRRect(Skia.RRectXY(Skia.XYWHRect(xx, yy, t, h / 2 - t * 0.6), t / 2, t / 2), fill(color, a));
+  if (on(0x01)) horiz(y);
+  if (on(0x02)) vert(x + w - t, y + t * 0.4);
+  if (on(0x04)) vert(x + w - t, y + h / 2 + t * 0.1);
+  if (on(0x08)) horiz(y + h - t);
+  if (on(0x10)) vert(x, y + h / 2 + t * 0.1);
+  if (on(0x20)) vert(x, y + t * 0.4);
+  if (on(0x40)) horiz(y + h / 2 - t / 2);
+}
+
+function drawPlus(c: SkCanvas, x: number, y: number, s: number, color: number, a: number): void {
+  'worklet';
+  const t = Math.max(1.4, s * 0.22);
+  c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x - s / 2, y - t / 2, s, t), t / 2, t / 2), fill(color, a));
+  c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x - t / 2, y - s / 2, t, s), t / 2, t / 2), fill(color, a));
+}
+
+function drawNumber(c: SkCanvas, value: number, cx: number, cy: number, digitW: number, digitH: number, color: number, a: number): void {
+  'worklet';
+  const n = Math.max(0, Math.floor(value));
+  const digits: number[] = [];
+  let v = n;
+  do {
+    digits.push(v % 10);
+    v = Math.floor(v / 10);
+  } while (v > 0);
+  digits.reverse();
+  const gap = digitW * 0.18;
+  const total = digits.length * digitW + (digits.length - 1) * gap;
+  let x = cx - total / 2;
+  for (const d of digits) {
+    drawDigit(c, d, x, cy - digitH / 2, digitW, digitH, color, a);
+    x += digitW + gap;
+  }
+}
+
+function drawFloatMark(c: SkCanvas, kind: FloatText['kind'], x: number, y: number, color: number, a: number): void {
+  'worklet';
+  const mark = stroke(color, 2.1, a);
+  switch (kind) {
+    case 'multi': {
+      const f = fill(color, a);
+      c.drawCircle(x - 5, y + 2, 2.4, f);
+      c.drawCircle(x + 5, y + 2, 2.4, f);
+      c.drawCircle(x, y - 4, 2.4, f);
+      break;
+    }
+    case 'wide':
+      c.drawLine(x - 8, y, x + 8, y, mark);
+      c.drawLine(x - 8, y, x - 4, y - 4, mark);
+      c.drawLine(x - 8, y, x - 4, y + 4, mark);
+      c.drawLine(x + 8, y, x + 4, y - 4, mark);
+      c.drawLine(x + 8, y, x + 4, y + 4, mark);
+      break;
+    case 'power':
+      c.drawLine(x, y - 7, x, y + 7, mark);
+      c.drawLine(x - 7, y, x + 7, y, mark);
+      c.drawLine(x - 4.5, y - 4.5, x + 4.5, y + 4.5, mark);
+      c.drawLine(x - 4.5, y + 4.5, x + 4.5, y - 4.5, mark);
+      break;
+    case 'life':
+    case 'maxLife':
+      c.drawLine(x - 6, y, x + 6, y, mark);
+      c.drawLine(x, y - 6, x, y + 6, mark);
+      break;
+    case 'mult':
+      c.drawLine(x - 5, y - 5, x + 5, y + 5, mark);
+      c.drawLine(x + 5, y - 5, x - 5, y + 5, mark);
+      break;
+    default:
+      break;
+  }
+}
+
+function drawFloats(c: SkCanvas, s: GameState): void {
+  'worklet';
+  for (const f of s.floats) {
+    if (!f.alive) continue;
+    const t = f.life / f.maxLife;
+    const a = Math.min(1, t * 1.35);
+    const rise = (1 - t) * 6;
+    const x = f.x;
+    const y = f.y - rise;
+    if (f.kind === 'score') {
+      const digitH = Math.max(10, f.size * 0.95);
+      const digitW = digitH * 0.62;
+      drawPlus(c, x - digitW * 1.35, y, digitH * 0.55, f.color, a);
+      drawNumber(c, f.value, x + digitW * 0.35, y, digitW, digitH, f.color, a);
+      continue;
+    }
+    const showValue = f.kind === 'maxBalls' || f.kind === 'maxLife' || (f.kind === 'life' && f.value > 0);
+    const chipW = showValue ? 54 : 34;
+    const chipH = 22;
+    const rr = Skia.RRectXY(Skia.XYWHRect(x - chipW / 2, y - chipH / 2, chipW, chipH), 8, 8);
+    c.drawRRect(rr, fill(mix(rgba.bg, f.color, 0.22), a * 0.92));
+    c.drawRRect(rr, stroke(f.color, 1.4, a));
+    if (showValue) {
+      drawFloatMark(c, f.kind, x - 14, y, f.color, a);
+      drawPlus(c, x + 2, y, 8, f.color, a);
+      drawNumber(c, f.value, x + 16, y, 7.5, 12, f.color, a);
+    } else {
+      drawFloatMark(c, f.kind, x, y, f.color, a);
+    }
+  }
+}
+
 /** Record the entire playfield for this frame. */
 export function buildScene(s: GameState): SkPicture {
   'worklet';
@@ -399,6 +511,7 @@ export function buildScene(s: GameState): SkPicture {
   for (const b of s.balls) if (b.alive) drawBallSprite(c, b.x, b.y, b.r, s.skinBall, s.time, power, b.trail);
   if (s.phase === 'aim') drawAim(c, s);
   drawParticles(c, s);
+  drawFloats(c, s);
   c.restore();
   if (s.flashRed > 0) {
     c.drawRect(Skia.XYWHRect(0, 0, s.width, s.height), fill(rgba.danger, s.flashRed * 0.28));

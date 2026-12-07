@@ -19,6 +19,8 @@ export default function SkinsScreen() {
   const { width } = useWindowDimensions();
   const list = kind === 'ball' ? BALL_SKINS : PADDLE_SKINS;
   const selected = list.find((s) => s.id === selectedId) ?? list[0];
+  const previewBall = kind === 'ball' ? selected : ballSkin;
+  const previewPaddle = kind === 'paddle' ? selected : paddleSkin;
   const unlocked = progress.unlocked.includes(selected.id);
   const equipped = kind === 'ball' ? progress.equippedBall === selected.id : progress.equippedPaddle === selected.id;
   const canAfford = progress.points >= selected.cost;
@@ -47,7 +49,7 @@ export default function SkinsScreen() {
         </View>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Card style={styles.previewCard}>
-            <SkinPreview key={`${kind}-${selected.id}`} kind={kind} ball={ballSkin} paddle={paddleSkin} animated height={190} />
+            <SkinPreview key={`${kind}-${selected.id}`} kind={kind} ball={previewBall} paddle={previewPaddle} animated height={190} />
             <View style={styles.previewInfo}>
               <View style={styles.previewHead}>
                 <Eyebrow>{kind === 'ball' ? 'Ball skin' : 'Paddle skin'}</Eyebrow>

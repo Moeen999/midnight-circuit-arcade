@@ -40,6 +40,24 @@ function makeGame(overrides = {}) {
     strict_1.default.ok(s.star2 < s.star3);
     strict_1.default.ok(levels_1.LEVELS.length >= 25);
 });
+(0, node_test_1.test)('every handcrafted level row is exactly COLS wide', () => {
+    const errors = (0, levels_1.validateLevels)();
+    strict_1.default.deepEqual(errors, []);
+    for (let i = 0; i < levels_1.LEVELS.length; i++) {
+        const cells = (0, levels_1.levelCells)(i);
+        for (const row of cells)
+            strict_1.default.equal(row.length, levels_1.COLS);
+    }
+});
+(0, node_test_1.test)('level bricks never extend past the right wall', () => {
+    for (let i = 0; i < levels_1.LEVELS.length; i++) {
+        const s = makeGame({ level: i + 1 });
+        const right = W - s.layout.wall;
+        for (const k of s.bricks) {
+            strict_1.default.ok(k.x + k.w <= right + 0.01, `level ${i + 1} brick past wall at x=${k.x}`);
+        }
+    }
+});
 (0, node_test_1.test)('launch transitions aim -> play and pushes a launch event', () => {
     const s = makeGame();
     strict_1.default.equal(s.phase, 'aim');

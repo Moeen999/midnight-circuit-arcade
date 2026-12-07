@@ -72,13 +72,18 @@ export interface Particle {
   alive: boolean;
 }
 
+/** Floating popup kinds — drawn as Skia glyphs (no canvas text on worklets). */
+export type FloatKind = 'score' | 'multi' | 'wide' | 'power' | 'life' | 'mult' | 'maxBalls' | 'maxLife';
+
 export interface FloatText {
   x: number;
   y: number;
   vy: number;
   life: number;
   maxLife: number;
-  text: string;
+  kind: FloatKind;
+  /** Points shown for score / max-cap popups. */
+  value: number;
   color: number;
   size: number;
   alive: boolean;
@@ -178,6 +183,8 @@ export interface HudSnapshot {
   wave: number;
   phase: Phase;
   stars: number;
+  star2: number;
+  star3: number;
   bricksLeft: number;
   bricksTotal: number;
   bonus: number;
