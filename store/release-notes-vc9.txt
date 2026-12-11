@@ -1,0 +1,44 @@
+MIDNIGHT CIRCUIT ARCADE — Release notes (versionCode 9 / 1.0.0)
+================================================================
+
+Release name (Play Console):
+9 (1.0.0)
+
+AAB file:
+store/builds/mca-1.0.0-9.aab
+
+Track:
+Closed testing → Alpha
+https://play.google.com/console/u/0/developers/5461642414849795102/app/4974752122577223748/tracks/4700851615408909406
+
+────────────────────────────────────────
+Release notes — English (default / en-US)
+────────────────────────────────────────
+Bug fixes for closed testing:
+
+• Fixed round-complete score card getting stuck (blank popup after clearing a level)
+• Added Home and Settings controls during gameplay
+• Pause menu and result screens remain reachable if a round ends unexpectedly
+• General stability improvements for Arcade and Endless modes
+
+────────────────────────────────────────
+Release notes — short (if character limit bites)
+────────────────────────────────────────
+Fixes stuck score card after clearing a round. Adds Home and Settings in-game. Stability improvements for Arcade and Endless.
+
+────────────────────────────────────────
+Upload steps (org account)
+────────────────────────────────────────
+1) Play Console → Midnight Circuit Arcade → Testing → Closed testing → Alpha
+2) Create new release
+3) Upload: mca-1.0.0-9.aab
+4) Release name: 9 (1.0.0)
+5) Release notes: paste English block above
+6) Next → Save → Review release → Start rollout to Alpha
+7) If Publishing overview asks: Send changes for review
+
+Play Games services:
+Do NOT set up — not used by this app. Close / Hide that page.
+
+Join link (after this release is live):
+https://play.google.com/apps/testing/com.midnightcircuit.arcade

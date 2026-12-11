@@ -40,3 +40,6 @@ yarn-error.*
 /ios
 /android
 config.bat
+
+# Play Store AAB binaries (too large for git — ship via handoff zip)
+store/builds/*.aab

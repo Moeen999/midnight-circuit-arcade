@@ -1,0 +1,59 @@
+Midnight Circuit Arcade — Play Console details
+==============================================
+
+Developer account
+  Name:  ZB Dev
+  Email: zbdev00998@gmail.com
+  Developer ID: 5461642414849795102
+
+App
+  Name: Midnight Circuit Arcade
+  Package: com.midnightcircuit.arcade
+  App ID: 4974752122577223748
+  Category: Game → Arcade
+
+Contact (Store settings)
+  Email: zbdev00998@gmail.com
+  Website / support: https://github.com/Moeen999/midnight-circuit-arcade/issues
+  Privacy: https://Moeen999.github.io/midnight-circuit-arcade/privacy.html
+
+Closed testing (Alpha)
+  Track ID: 4700851615408909406
+  Console: https://play.google.com/console/u/0/developers/5461642414849795102/app/4974752122577223748/tracks/4700851615408909406
+  Testers list: MCA Testers (zbdev00998@gmail.com)
+  Feedback email: zbdev00998@gmail.com
+  Countries: 178 targeted
+  Join link (works after release is published):
+  https://play.google.com/apps/testing/com.midnightcircuit.arcade
+
+EAS / Expo
+  Org: zbdev-arcade
+  Project: midnight-circuit-arcade
+  Production AAB build: 02169f86-70e6-4bbc-83e2-efcdccef871e
+  Status: in queue (free tier — wait for finish before upload)
+  Logs: https://expo.dev/accounts/zbdev-arcade/projects/midnight-circuit-arcade/builds/02169f86-70e6-4bbc-83e2-efcdccef871e
+
+Done in console
+  - Data safety (no data collected) saved
+  - Store category Arcade + contact email/website saved
+  - Alpha email list MCA Testers + feedback email saved
+  - Alpha countries/regions (178) saved
+
+Still blocked on
+  - EAS AAB must finish building
+  - Then Create release → upload AAB → send for review
+  - Store listing graphics upload
+
+EAS AAB SUCCESS (2026-12-08)
+  Build: f41b9776-93dc-47de-a7e0-7f21310ecfef
+  Version: 1.0.0 (8)
+  Local file: store/builds/mca-1.0.0-8.aab (105MB)
+  Artifact: https://expo.dev/artifacts/eas/lz6hKsP6wfwaDdGKkLzibiN3hJKWfd0rIWpqn-qpPac.aab
+  Next: Upload this AAB on Internal testing Prepare release, then Next → Roll out.
+  Join link after publish: https://play.google.com/apps/internaltest/4701351859096779956
+
+CLOSED TESTING SUBMITTED (2026-12-08 21:02)
+  Status: In review
+  Includes: Closed testing - Alpha, Store Listing, App Content, Advanced distribution, Store settings
+  Join link (after approval): https://play.google.com/apps/testing/com.midnightcircuit.arcade
+  Console publishing: https://play.google.com/console/u/0/developers/5461642414849795102/app/4974752122577223748/publishing

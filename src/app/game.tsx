@@ -124,6 +124,7 @@ export default function GameScreen() {
           if (mode === 'endless') {
             const newBestWave = apiRef.current.recordWaveClear(h.wave);
             pendingCarryRef.current = { score: h.score, lives: h.lives, stats: h.stats };
+            setShowPause(false);
             setResult({
               kind: 'clear',
               eyebrow: `Wave ${h.wave} cleared`,
@@ -140,6 +141,7 @@ export default function GameScreen() {
           } else {
             const res = apiRef.current.recordLevelClear(stage, h.stars, h.score);
             pendingCarryRef.current = null;
+            setShowPause(false);
             setResult({
               kind: 'clear',
               eyebrow: `Round ${stage} complete`,
@@ -162,6 +164,7 @@ export default function GameScreen() {
           pendingCarryRef.current = null;
           const clearedWaves = mode === 'endless' ? Math.max(0, h.wave - 1) : 0;
           const res = apiRef.current.recordGameOver(h.score, clearedWaves, mode === 'endless');
+          setShowPause(false);
           setResult({
             kind: 'over',
             eyebrow: mode === 'endless' ? 'Endless run over' : 'Round failed',
@@ -202,15 +205,18 @@ export default function GameScreen() {
     highRef.current = apiRef.current.progress.highScore;
   }, [roundKey]);
 
-  // Android back button: first press opens the pause menu, not an instant exit.
+  // Android back: dismiss outcome → home; otherwise toggle pause (never swallow with no escape).
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (result) return true;
+      if (result) {
+        router.replace('/');
+        return true;
+      }
       setShowPause((v) => !v);
       return true;
     });
     return () => sub.remove();
-  }, [result]);
+  }, [result, router]);
 
   const restartRound = useCallback((resetStage: boolean) => {
     setShowPause(false);
@@ -261,6 +267,8 @@ export default function GameScreen() {
           soundOn={soundOn}
           onPause={() => setShowPause(true)}
           onToggleSound={toggleSound}
+          onSettings={() => setShowPause(true)}
+          onHome={() => router.replace('/')}
           onEvents={onEvents}
           onHud={onHud}
         />

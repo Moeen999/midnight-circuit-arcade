@@ -38,6 +38,10 @@ interface Props {
   soundOn: boolean;
   onPause: () => void;
   onToggleSound: () => void;
+  /** Open settings (same as pause menu: sound + haptics). */
+  onSettings?: () => void;
+  /** Leave the round and return home. */
+  onHome?: () => void;
   /** Stable callback: event codes for audio/haptics and round outcomes. */
   onEvents: (codes: number[]) => void;
   /** Stable callback: ~10 Hz snapshot of score, lives, phase, etc. */
@@ -49,7 +53,18 @@ interface Props {
  * playfield is recorded into one Skia picture per frame, and React only
  * re-renders the HUD at ~10 Hz. Remount (via key) to start a new round.
  */
-export function GameSession({ config, paused, highScore, soundOn, onPause, onToggleSound, onEvents, onHud }: Props) {
+export function GameSession({
+  config,
+  paused,
+  highScore,
+  soundOn,
+  onPause,
+  onToggleSound,
+  onSettings,
+  onHome,
+  onEvents,
+  onHud,
+}: Props) {
   const initialHud = useMemo<HudSnapshot>(
     () => ({ ...emptyHud(), wave: config.wave, score: config.carry?.score ?? 0, lives: config.carry?.lives ?? START_LIVES }),
     [config],
@@ -204,6 +219,8 @@ export function GameSession({ config, paused, highScore, soundOn, onPause, onTog
           <Text style={styles.hudLabel}>Best</Text>
           <Text style={[styles.hudValue, styles.hudSmall, tabular]}>{formatScore(Math.max(highScore, hud.score))}</Text>
         </View>
+        {onHome ? <IconButton icon="home" label="Home" onPress={onHome} size={38} /> : null}
+        {onSettings ? <IconButton icon="settings" label="Settings" onPress={onSettings} size={38} /> : null}
         <IconButton
           icon={soundOn ? 'sound' : 'soundOff'}
           label={soundOn ? 'Mute sound' : 'Enable sound'}
@@ -272,8 +289,8 @@ function BoostChip({ frac, label, color }: { frac: SharedValue<number>; label: s
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  hud: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingTop: 6 },
-  hudBlock: { minWidth: 50 },
+  hud: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingTop: 6 },
+  hudBlock: { minWidth: 44 },
   hudGrow: { flex: 1, alignItems: 'center' },
   hudLabel: { color: colors.textDim, fontSize: 10, fontWeight: '800', letterSpacing: 2, textTransform: 'uppercase' },
   hudValue: { color: colors.text, fontSize: 18, fontWeight: '900', lineHeight: 22 },

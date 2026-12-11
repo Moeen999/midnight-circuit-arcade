@@ -24,8 +24,17 @@ Content rating: Everyone (no violence, no user chat, no ads)
 Privacy policy URL (after GitHub Pages is on):
 https://Moeen999.github.io/midnight-circuit-arcade/privacy.html
 
+Contact email:
+zbdev00998@gmail.com
+
 Contact / support:
 https://github.com/Moeen999/midnight-circuit-arcade/issues
+
+Closed testing join link (after Alpha release is live):
+https://play.google.com/apps/testing/com.midnightcircuit.arcade
+
+Alpha console:
+https://play.google.com/console/u/0/developers/5461642414849795102/app/4974752122577223748/tracks/4700851615408909406
 
 Screenshot tips (phone):
 1) Home screen with hero preview

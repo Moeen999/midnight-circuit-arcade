@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
 import { formatScore, radius, space, tabular } from '../game/theme';
 import { playSfx } from '../lib/audio';
 import { Icon } from './Icon';
@@ -10,24 +9,18 @@ import { Button, Eyebrow, ModalShell, Toggle } from './ui';
 
 export function StarRow({ earned, size = 44, animate = false }: { earned: number; size?: number; animate?: boolean }) {
   useEffect(() => {
-    if (!animate) return;
-    const timers = Array.from({ length: earned }, (_, i) => setTimeout(() => playSfx('star'), 320 + i * 190));
+    if (!animate || earned <= 0) return;
+    const timers = Array.from({ length: earned }, (_, i) => setTimeout(() => playSfx('star'), 180 + i * 160));
     return () => timers.forEach(clearTimeout);
   }, [earned, animate]);
+  // No ZoomIn around Skia Canvas — nested spring enter can blank the card body on some Android devices.
   return (
     <View style={styles.starRow}>
       {[0, 1, 2].map((i) => {
         const on = i < earned;
-        const star = <Icon name="star" size={size} color={on ? '#F59E0B' : '#1E2A4A'} />;
         return (
           <View key={i} style={styles.starSlot}>
-            {animate ? (
-              <Animated.View entering={on ? ZoomIn.springify().damping(9).delay(260 + i * 190) : ZoomIn.duration(200)}>
-                {star}
-              </Animated.View>
-            ) : (
-              star
-            )}
+            <Icon name="star" size={size} color={on ? '#F59E0B' : '#1E2A4A'} />
           </View>
         );
       })}

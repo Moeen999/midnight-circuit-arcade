@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Switch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { ReactNode } from 'react';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { colors, radius, space } from '../game/theme';
 import { playSfx } from '../lib/audio';
 import { Icon, type IconName } from './Icon';
@@ -110,15 +110,23 @@ interface ModalShellProps {
   maxWidth?: number;
 }
 
-/** Dark overlay + card with a springy zoom-in. */
+/** Dark overlay + scrollable card. Fade only — ZoomIn+Skia nested springs can blank the body on some devices. */
 export function ModalShell({ children, maxWidth = 420 }: ModalShellProps) {
+  const { height } = useWindowDimensions();
   return (
     <Animated.View entering={FadeIn.duration(160)} style={StyleSheet.absoluteFill}>
       <View style={styles.overlay} />
       <View style={styles.modalWrap} pointerEvents="box-none">
-        <Animated.View entering={ZoomIn.springify().damping(16).stiffness(170)} style={[styles.modalCard, { maxWidth }]}>
-          {children}
-        </Animated.View>
+        <View style={[styles.modalCard, { maxWidth, maxHeight: height * 0.88 }]}>
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.modalScroll}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
+        </View>
       </View>
     </Animated.View>
   );
@@ -185,12 +193,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 24,
     elevation: 14,
     shadowColor: '#000',
     shadowOpacity: 0.5,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 12 },
+    overflow: 'hidden',
+  },
+  modalScroll: {
+    padding: 24,
+    paddingBottom: 28,
   },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingVertical: space.sm },
   headerTitle: { color: colors.text, fontSize: 22, fontWeight: '900', letterSpacing: 2, textTransform: 'uppercase', marginLeft: 10 },

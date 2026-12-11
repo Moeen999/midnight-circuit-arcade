@@ -22,7 +22,8 @@ export type IconName =
   | 'orb'
   | 'bolt'
   | 'check'
-  | 'power';
+  | 'power'
+  | 'settings';
 
 /** Original 24×24 vector paths. `fill` shapes are filled, `stroke` shapes are outlined. */
 const ICONS: Record<IconName, { fill: string[]; stroke: string[] }> = {
@@ -46,6 +47,10 @@ const ICONS: Record<IconName, { fill: string[]; stroke: string[] }> = {
   bolt: { fill: ['M13 2L5 14h5.5L9 22l10-13h-6z'], stroke: [] },
   check: { fill: [], stroke: ['M5 12.5l4.5 4.5L19 7'] },
   power: { fill: [], stroke: ['M12 3v8', 'M7.2 6.2a7 7 0 109.6 0'] },
+  settings: {
+    fill: ['M12 10a2 2 0 100 4 2 2 0 000-4z'],
+    stroke: ['M4.5 12h3', 'M16.5 12h3', 'M12 4.5v3', 'M12 16.5v3', 'M6.8 6.8l2.1 2.1', 'M15.1 15.1l2.1 2.1', 'M17.2 6.8l-2.1 2.1', 'M8.9 15.1l-2.1 2.1'],
+  },
 };
 
 interface IconProps {

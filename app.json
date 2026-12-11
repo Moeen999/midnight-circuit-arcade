@@ -2,7 +2,13 @@
   "expo": {
     "name": "Midnight Circuit Arcade",
     "slug": "midnight-circuit-arcade",
+    "owner": "zbdev-arcade",
     "version": "1.0.0",
+    "extra": {
+      "eas": {
+        "projectId": "9cdb9dd2-402a-4d92-9218-3d0bff148a37"
+      }
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "midnightcircuit",
@@ -23,7 +29,6 @@
         "backgroundColor": "#070B14",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
@@ -46,7 +51,9 @@
           "backgroundColor": "#070B14"
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "expo-build-properties",
+      "./plugins/withGradleMemory.js"
     ]
   }
 }
